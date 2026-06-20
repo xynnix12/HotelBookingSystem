@@ -48,7 +48,8 @@ public class HotelBookingSystem {
                 System.out.println("5. Check In");
                 System.out.println("6. Check Out");
                 System.out.println("7. Generate Bill");
-                System.out.println("8. Exit");
+                System.out.println("8. Delete Room");
+                System.out.println("9. Exit");
 
                 System.out.print("Enter Choice: ");
 
@@ -241,73 +242,145 @@ public class HotelBookingSystem {
 
                     case 7:
 
-                    	System.out.print("Enter Customer ID: ");
-                    	int billCustomerId = sc.nextInt();
+                        System.out.print("Enter Customer ID: ");
+                        int billCustomerId = sc.nextInt();
 
-                    	String billQuery =
-                    	"SELECT * FROM bookings b, rooms r, customers c " +
-                    	"WHERE b.room_no=r.room_no " +
-                    	"AND b.customer_id=c.customer_id " +
-                    	"AND b.customer_id=?";
+                        String billQuery =
+                                "SELECT * FROM bookings b, rooms r, customers c " +
+                                "WHERE b.room_no=r.room_no " +
+                                "AND b.customer_id=c.customer_id " +
+                                "AND b.customer_id=?";
 
-                    	PreparedStatement ps = con.prepareStatement(billQuery);
+                        PreparedStatement ps = con.prepareStatement(billQuery);
 
-                    	ps.setInt(1, billCustomerId);
+                        ps.setInt(1, billCustomerId);
 
-                	    ResultSet rs = ps.executeQuery();
+                        ResultSet rs = ps.executeQuery();
 
-                	    if(rs.next()) {
+                        if(rs.next()) {
 
-                	        String customerName =
-                	                rs.getString("name");
+                            String customerName = rs.getString("name");
 
-                	        int billRoomNo = rs.getInt("room_no");
+                            int billRoomNo = rs.getInt("room_no");
 
-                	        double roomPrice = rs.getDouble("price");
+                            double roomPrice = rs.getDouble("price");
 
-                	        String checkIn = rs.getString("check_in");
+                            String checkIn = rs.getString("check_in");
 
-                	        String checkOut = rs.getString("check_out");
+                            String checkOut = rs.getString("check_out");
 
-                	        java.sql.Date inDate = java.sql.Date.valueOf(checkIn);
+                            java.sql.Date inDate = java.sql.Date.valueOf(checkIn);
 
-                	        java.sql.Date outDate = java.sql.Date.valueOf(checkOut);
+                            java.sql.Date outDate = java.sql.Date.valueOf(checkOut);
 
-                	        long days = (outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24);
+                            long days =
+                                    (outDate.getTime() - inDate.getTime())
+                                    / (1000 * 60 * 60 * 24);
 
-                	        if(days == 0) {
-                	            days = 1;
-                	        }
+                            if(days == 0) {
 
-                	        double totalBill = days * roomPrice;
+                                days = 1;
 
-                	        System.out.println("\n===== HOTEL BILL =====");
+                            }
 
-                	        System.out.println("Customer Name: " + customerName);
-                	        
-                	        System.out.println("Room Number: " + billRoomNo);
-                	        
-                	        System.out.println("Days Stayed: " + days);
-                	        
-                	        System.out.println("Total Bill: " + totalBill);
+                            double totalBill = days * roomPrice;
 
-                	        FileWriter fw = new FileWriter(customerName + ".txt");
+                            System.out.println("\n========================================");
+                            System.out.println("             HOTEL INVOICE");
+                            System.out.println("========================================");
+                            System.out.println("Customer Name : " + customerName);
+                            System.out.println("Room Number   : " + billRoomNo);
+                            System.out.println("Check In Date : " + checkIn);
+                            System.out.println("Check Out Date: " + checkOut);
+                            System.out.println("Days Stayed   : " + days);
+                            System.out.println("Rate Per Day  : Rs. " + roomPrice);
+                            System.out.println("----------------------------------------");
+                            System.out.println("TOTAL BILL    : Rs. " + totalBill);
+                            System.out.println("========================================");
+                            System.out.println("       Thank You, Visit Again!");
+                            System.out.println("========================================");
 
-                	        fw.write(customerName + " - Room " + billRoomNo + " - Bill " + totalBill);
+                            FileWriter fw =
+                                    new FileWriter(customerName + "_Bill.txt");
 
-                	        fw.close();
+                            fw.write("========================================\n");
+                            fw.write("             HOTEL INVOICE\n");
+                            fw.write("========================================\n");
+                            fw.write("Customer Name : " + customerName + "\n");
+                            fw.write("Room Number   : " + billRoomNo + "\n");
+                            fw.write("Check In Date : " + checkIn + "\n");
+                            fw.write("Check Out Date: " + checkOut + "\n");
+                            fw.write("Days Stayed   : " + days + "\n");
+                            fw.write("Rate Per Day  : Rs. " + roomPrice + "\n");
+                            fw.write("----------------------------------------\n");
+                            fw.write("TOTAL BILL    : Rs. " + totalBill + "\n");
+                            fw.write("========================================\n");
+                            fw.write("       Thank You, Visit Again!\n");
+                            fw.write("========================================");
 
-                	        System.out.println("Bill Saved");
-                	    }
+                            fw.close();
 
-                	    else {
+                            System.out.println("\nBill Saved Successfully");
 
-                	        System.out.println("Booking Not Found");
-                	    }
+                        }
+
+                        else {
+
+                            System.out.println("Booking Not Found");
+
+                        }
 
                         break;
-
+                    
                     case 8:
+
+                        System.out.print("Enter Room Number To Delete: ");
+                        int deleteRoomNo = sc.nextInt();
+
+                        if(occupiedRooms.contains(deleteRoomNo)) {
+
+                            System.out.println("Cannot Delete Occupied Room");
+                            break;
+
+                        }
+
+                        String checkBookingQuery =
+                                "SELECT * FROM bookings WHERE room_no=?";
+
+                        PreparedStatement cbps =
+                                con.prepareStatement(checkBookingQuery);
+
+                        cbps.setInt(1, deleteRoomNo);
+
+                        ResultSet brs = cbps.executeQuery();
+
+                        if(brs.next()) {
+
+                            System.out.println("Rooms with booking history cannot be deleted to preserve data integrity.");
+
+                        }
+
+                        else {
+
+                            String deleteQuery =
+                                    "DELETE FROM rooms WHERE room_no=?";
+
+                            PreparedStatement dps =
+                                    con.prepareStatement(deleteQuery);
+
+                            dps.setInt(1, deleteRoomNo);
+
+                            int rows = dps.executeUpdate();
+
+                            if(rows > 0)
+                                System.out.println("Room Deleted Successfully");
+                            else
+                                System.out.println("Room Not Found");
+
+                        }
+
+                        break;
+                    case 9:
 
                         System.out.println("Thank You");
 
